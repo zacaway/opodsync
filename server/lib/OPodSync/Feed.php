@@ -116,7 +116,7 @@ class Feed
 				'image_url'   => $this->getTagAttribute($item, 'itunes:image', 'href') ?? $this->getTagValue($item, 'image', 'url'),
 				'url'         => $this->getTagValue($item, 'link'),
 				'media_url'   => $url,
-				'pubdate'     => $pubdate ? new \DateTime($pubdate) : null,
+				'pubdate'     => $this->parseDate($pubdate),
 				'title'       => $this->getTagValue($item, 'title'),
 				'description' => $this->getTagValue($item, 'description') ?? $this->getTagValue($item, 'content:encoded'),
 				'duration'    => $this->getDuration($this->getTagValue($item, 'itunes:duration') ?? $this->getTagAttribute($item, 'enclosure', 'length')),
@@ -136,9 +136,42 @@ class Feed
 		$this->description = $this->getTagValue($body, 'description');
 		$this->language = $language ? substr($language, 0, 2) : null;
 		$this->image_url = $this->getTagAttribute($body, 'itunes:image', 'href') ?? $this->getTagValue($body, 'image', 'url');
-		$this->pubdate = $pubdate ? new \DateTime($pubdate) : null;
+		$this->pubdate = $this->parseDate($pubdate);
 
 		return true;
+	}
+
+	/**
+	 * Parse a feed date string, tolerating non-standard formats.
+	 *
+	 * Some feeds use invalid weekday names (eg. "Thurs" instead of "Thu") or
+	 * other malformed dates that make DateTime throw. A single bad date should
+	 * not abort the whole feed update, so return null on failure instead.
+	 */
+	protected function parseDate(?string $str): ?\DateTime
+	{
+		if (!$str) {
+			return null;
+		}
+
+		$str = trim($str);
+
+		try {
+			return new \DateTime($str);
+		}
+		catch (\Exception $e) {
+			// The leading weekday name is purely cosmetic; drop it and retry
+			if (false !== ($pos = strpos($str, ','))) {
+				try {
+					return new \DateTime(trim(substr($str, $pos + 1)));
+				}
+				catch (\Exception $e) {
+					// Fall through
+				}
+			}
+
+			return null;
+		}
 	}
 
 	protected function getDuration(?string $str): ?int
