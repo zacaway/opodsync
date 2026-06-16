@@ -1,0 +1,12 @@
+services:
+  gpodder:
+    build:
+      context: ./
+      dockerfile: Dockerfile
+    image: registry.zacaway.com/opodsync:latest
+    volumes:
+      - type: bind
+        source: ./server/data
+        target: /var/www/server/data
+    ports:
+      - 8080:8080
