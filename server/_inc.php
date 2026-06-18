@@ -73,9 +73,12 @@ foreach ($defaults as $const => $value) {
 }
 
 if (!defined(__NAMESPACE__ . '\BASE_URL')) {
-	$name = $_SERVER['SERVER_NAME'] ?? 'localhost';
-	$server_port = $_SERVER['SERVER_PORT'] ?? null;
-	$port = $server_port && !in_array($server_port, [80, 443]) ? ':' . $server_port : '';
+	if (!isset($_SERVER['SERVER_NAME'])) {
+		throw new \LogicException('SERVER_NAME is not defined. If running in CLI, please set BASE_URL in config.local.php');
+	}
+
+	$name = $_SERVER['SERVER_NAME'];
+	$port = !in_array($_SERVER['SERVER_PORT'], [80, 443]) ? ':' . $_SERVER['SERVER_PORT'] : '';
 	$root = '/';
 
 	define(__NAMESPACE__ . '\BASE_URL', sprintf('%s://%s%s%s', HTTP_SCHEME, $name, $port, $root));
